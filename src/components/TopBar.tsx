@@ -35,6 +35,7 @@ import {
   PenTool,
   Plus,
   Redo2,
+  Scissors,
   Search,
   Slash,
   Square,
@@ -42,6 +43,21 @@ import {
   Type,
   Undo2,
 } from 'lucide-react'
+
+// "1-3,5,7-9" → zero-based page indices, filtered to 0..max-1.
+function parseRange(spec: string, max: number): number[] {
+  const out = new Set<number>()
+  for (const part of spec.split(/[,\s]+/).filter(Boolean)) {
+    const [a, b] = part.split('-').map((x) => parseInt(x, 10))
+    if (Number.isFinite(a)) {
+      const end = Number.isFinite(b) ? b : a
+      for (let i = Math.min(a, end); i <= Math.max(a, end); i++) {
+        if (i >= 1 && i <= max) out.add(i - 1)
+      }
+    }
+  }
+  return [...out].sort((x, y) => x - y)
+}
 
 const TOOLS: { id: Tool; label: string; icon: React.ReactNode }[] = [
   { id: 'select', label: 'Select (V)', icon: <MousePointer2 size={16} /> },
@@ -72,7 +88,7 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<{ page: number; snippet: string }[] | null>(null)
 
-  const save = async () => {
+  const doExport = async (subsetIndices: number[] | null, suffix: string) => {
     const s = store()
     if (!canExport()) {
       s.setUpgradeOpen(
@@ -84,20 +100,37 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
     setSaving(true)
     try {
       const watermark = s.premium ? undefined : FREE_LIMITS.watermark
-      const bytes = await exportPdf(s.srcDocs, s.pages, s.annotations, { watermark })
+      const subset = subsetIndices ? subsetIndices.map((i) => s.pages[i]).filter(Boolean) : s.pages
+      const bytes = await exportPdf(s.srcDocs, subset, s.annotations, { watermark })
       recordExport()
       const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = (docName || 'document').replace(/\.pdf$/i, '') + '-edited.pdf'
+      a.download = (docName || 'document').replace(/\.pdf$/i, '') + suffix + '.pdf'
       a.click()
-      // Defer revoke: Chrome sometimes cancels an in-flight download if the URL
-      // is revoked in the same tick as the click.
       setTimeout(() => URL.revokeObjectURL(url), 30_000)
     } finally {
       setSaving(false)
     }
+  }
+
+  const save = () => doExport(null, '-edited')
+
+  const splitPages = () => {
+    const s = store()
+    if (!s.pages.length) return
+    const spec = window.prompt(
+      `Pages to extract (e.g. "1-3,5" or "2" for current):\nTotal pages: ${s.pages.length}`,
+      `${s.currentPage + 1}`,
+    )
+    if (!spec) return
+    const indices = parseRange(spec, s.pages.length)
+    if (!indices.length) {
+      alert('No valid pages in that range.')
+      return
+    }
+    doExport(indices, `-pages-${spec.replace(/[^0-9,-]/g, '')}`)
   }
 
   const search = async () => {
@@ -161,6 +194,7 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
           onClick={save} disabled={saving || !pages.length}>
           <Download size={14} /> {saving ? 'Saving…' : 'Export'}
         </Button>
+        <BarBtn label="Split / extract pages" onClick={splitPages} icon={<Scissors size={16} />} disabled={!pages.length} />
         <Separator orientation="vertical" className="mx-1 h-6 bg-zinc-800" />
 
         {TOOLS.map((t) => (

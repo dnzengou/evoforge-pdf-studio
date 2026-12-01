@@ -223,7 +223,7 @@ function Landing({
         <h1 className="text-3xl font-bold tracking-tight">Evoforge PDF Studio</h1>
       </div>
       <p className="mb-8 text-sm text-zinc-400">
-        Annotate · Sign · Reorder · Merge · Redact · Summarize — 100% in-browser, nothing uploaded.
+        Annotate · Sign · Merge · Split · Redact · Summarize — 100% in-browser, nothing uploaded.
       </p>
       {saved && (
         <button
