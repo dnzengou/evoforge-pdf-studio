@@ -2,7 +2,7 @@
 
 Client-side PDF editor with local AI. Ships as a static SPA. No backend, no upload endpoint.
 
-## Current version: 0.2.0 (2026-07-18)
+## Current version: 0.3.0 (2026-12-02)
 
 ## Stack
 
@@ -40,6 +40,35 @@ State: `src/store.ts` (zustand). Model types: `src/types.ts`. PDF engines: `src/
 
 ## Roadmap
 
+### ✅ v0.3.0 (2026-12-02) — DocHub / Adobe Reader parity push
+
+Shipped the surface that separates "annotator toy" from "production-ready viewer+editor":
+
+- **AcroForm fill + flatten** — editable overlay for text/checkbox/dropdown widgets
+  (`src/components/FormOverlay.tsx`), per-source store (`formValues`), filled and
+  flattened on export via pdf-lib's form API (`src/lib/exportPdf.ts`). Values
+  autosave to IndexedDB with the rest of the session.
+- **Outline / bookmarks** — fourth SidePanel tab reads `pdfjs doc.getOutline()`
+  through `src/lib/outline.ts`, resolves each destination to a working-page
+  index, renders a collapsible tree that jumps on click.
+- **Split / extract pages** — TopBar button opens `SplitDialog`; `src/lib/splitPdf.ts`
+  parses human ranges ("1-3, 5, 7-9"), preserves rotations, saves a standalone PDF.
+- **Print** — `src/lib/printPdf.ts` renders each page through the existing pdfjs
+  pipeline into a popup window with CSS page breaks. Ctrl / ⌘ + P bound.
+- **Password-protected PDFs** — `loadDoc` now takes an `onPassword` callback;
+  `PasswordDialog` host (singleton pattern, resolves a promise) prompts the user,
+  retries internally up to 5 times, exposes a `PdfPasswordError` for clean cancel.
+- **URL state** — `?page=` and `?tool=` sync to `history.replaceState`; links are
+  shareable, back/forward works, PWA shortcut aligned.
+- **Keyboard-shortcuts help** — `ShortcutsDialog` lists tools + actions, opens on
+  `?` or the Keyboard icon in the TopBar.
+- **Zoom presets** — "1:1" (100%) and explicit "fit width" buttons next to the
+  existing +/- controls.
+- **PWA manifest** — `public/manifest.webmanifest` + `favicon.svg`; installable,
+  `file_handlers` declare `.pdf` association, theme-color meta added.
+- **Smoke test extended** — parseRange invariants, extract-pages round-trip,
+  form-fill-and-flatten verification, unknown-field-name resilience (20 assertions).
+
 ### ✅ v0.2.0 (2026-07-18) — Security defaults + prod hygiene
 
 - `.github/workflows/ci.yml` — lint + build + smoke on push/PR (Node 20, npm cache, cancel-in-progress)
@@ -50,12 +79,13 @@ State: `src/store.ts` (zustand). Model types: `src/types.ts`. PDF engines: `src/
 - `package.json` — name "my-app" → "evoforge-pdf-studio", version "0.0.0" → "0.2.0"
 - README — CI/CodeQL/License/client-side badges + threat model paragraph
 
-### v0.3.0 candidates (ranked by orthogonal-win count)
+### v0.4.0 candidates (ranked by orthogonal-win count)
 
-- **URL-state for view + tool** (3 wins: shareable state, analytics granularity, PWA shortcut alignment) — sync `?tool=&page=` to URL via `replaceState`
-- **Compare mode** (1 win: workflow) — two documents side-by-side
-- **OCR (client-side Tesseract)** (2 wins: scanned-PDF unlock, extractive AI works on more docs) — bundle cost is real, gate behind a lazy chunk
+- **OCR (client-side Tesseract)** (2 wins: scanned-PDF unlock, extractive AI works on more docs) — bundle cost is real, gate behind a lazy chunk and a "Run OCR on this page" button
+- **Compare mode** (1 win: workflow) — two documents side-by-side, synced scroll, highlight textual diffs
+- **Service worker + offline shell** (2 wins: launch from installed PWA offline, perceived speed on repeat visits) — Workbox precache for /, worker, CSS, JS
 - **Real Stripe webhook + signed unlock token** (1 win: honest licence) — requires a serverless function; changes deployment shape
+- **Text-content editing** (1 win: Adobe parity for edit-a-typo) — hook pdfjs text layer, overlay editable spans, re-flow via pdf-lib's drawText with bg mask
 
 ### Not planned
 
@@ -81,7 +111,15 @@ Every merge to main must:
 ## Lineage
 
 ```
-v0.2.0 (2026-07-18) ← CURRENT
+v0.3.0 (2026-12-02) ← CURRENT
+  Cascade: F+E+Ci+Bl for DocHub/Adobe Reader parity push
+  - MINOR bump: adds a cohesive bundle of surface (forms, outline, split,
+    print, password unlock, URL state, shortcuts help, zoom presets, PWA
+    manifest) without a breaking change
+  - Verify-before-ship: lint clean (0 errors), build green, smoke 20/20
+    including new form-fill-and-flatten + extract-pages assertions
+
+v0.2.0 (2026-07-18)
   Cascade: B+P+D+Ci+E+Bl for evoforge-pdf-studio
   - FIRST-B-CHECKS-.github/ rule fired on empty .github/ tree → shipped
     security-defaults bundle in the same commit as name/version bump

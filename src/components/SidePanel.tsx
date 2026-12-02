@@ -11,6 +11,7 @@ import { gotoPage } from './EditorArea'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { BrainCircuit, FileWarning, ListChecks, Loader2, ShieldCheck } from 'lucide-react'
+import { OutlinePanel } from './OutlinePanel'
 
 type Summary = { lines: string[]; keys: string[]; words: number }
 
@@ -146,11 +147,16 @@ export function SidePanel() {
         </span>
       </div>
       <Tabs defaultValue="ai" className="flex min-h-0 flex-1 flex-col">
-        <TabsList className="mx-2 mt-2 grid grid-cols-3 bg-zinc-900">
+        <TabsList className="mx-2 mt-2 grid grid-cols-4 bg-zinc-900">
           <TabsTrigger value="ai" className="text-xs">Summary</TabsTrigger>
           <TabsTrigger value="pii" className="text-xs">Redact</TabsTrigger>
           <TabsTrigger value="fields" className="text-xs">Forms</TabsTrigger>
+          <TabsTrigger value="outline" className="text-xs">Outline</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="outline" className="min-h-0 flex-1 overflow-y-auto">
+          <OutlinePanel />
+        </TabsContent>
 
         <TabsContent value="ai" className="min-h-0 flex-1 overflow-y-auto p-3">
           <Button
