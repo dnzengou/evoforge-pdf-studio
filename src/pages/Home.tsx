@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { shallow } from 'zustand/shallow'
-import { loadDoc } from '@/lib/pdfEngine'
+import { loadDoc, PdfPasswordError } from '@/lib/pdfEngine'
 import { consumeUpgradeParam } from '@/lib/entitlement'
 import { loadSession, saveSessionDebounced, type SavedSession } from '@/lib/persistence'
 import { useEditor } from '@/store'
@@ -8,10 +8,11 @@ import type { PageMeta } from '@/types'
 import { uid } from '@/types'
 import { TopBar } from '@/components/TopBar'
 import { ThumbRail } from '@/components/ThumbRail'
-import { EditorArea } from '@/components/EditorArea'
+import { EditorArea, gotoPage } from '@/components/EditorArea'
 import { SidePanel } from '@/components/SidePanel'
 import { UpgradeDialog } from '@/components/UpgradeDialog'
 import { FooterSig } from '@/components/FooterSig'
+import { PasswordDialogHost, requestPassword } from '@/components/PasswordDialog'
 import { BUY_ME_A_COFFEE } from '@/config/monetization'
 import { Coffee, FileUp, History, ShieldCheck, Sparkles, Zap } from 'lucide-react'
 
@@ -45,6 +46,7 @@ export default function Home() {
         srcDocs: s.srcDocs,
         annotations: s.annotations,
         docName: s.docName,
+        formValues: s.formValues,
       }),
       (curr) => {
         if (curr.pages.length) saveSessionDebounced({ ...curr, savedAt: Date.now() })
@@ -58,11 +60,17 @@ export default function Home() {
     setError(null)
     try {
       for (const [srcId, bytes] of Object.entries(s.srcDocs)) {
-        if (srcId !== '__blank__') await loadDoc(srcId, bytes)
+        if (srcId !== '__blank__') {
+          await loadDoc(srcId, bytes, { onPassword: (incorrect) => requestPassword(incorrect) })
+        }
       }
       store().restoreSession(s)
-    } catch {
-      setError('Could not restore the previous session.')
+    } catch (err) {
+      if (err instanceof PdfPasswordError) {
+        setError('The saved document is password-protected and was not unlocked.')
+      } else {
+        setError('Could not restore the previous session.')
+      }
     }
   }, [store])
 
@@ -72,7 +80,9 @@ export default function Home() {
       try {
         const bytes = await file.arrayBuffer()
         const srcId = merge ? uid() : 'main'
-        const { numPages } = await loadDoc(srcId, bytes)
+        const { numPages } = await loadDoc(srcId, bytes, {
+          onPassword: (incorrect) => requestPassword(incorrect),
+        })
         if (merge) {
           store().commit()
           store().mergeDoc(srcId, bytes, numPages)
@@ -86,8 +96,12 @@ export default function Home() {
           rotation: 0,
         }))
         useEditor.setState({ pages })
-      } catch {
-        setError('Could not read that file. Encrypted or corrupted PDFs are not supported yet.')
+      } catch (err) {
+        if (err instanceof PdfPasswordError) {
+          setError('Opening cancelled — this PDF stayed locked.')
+        } else {
+          setError('Could not read that file. The PDF may be corrupted.')
+        }
       }
     },
     [store],
@@ -128,9 +142,48 @@ export default function Home() {
           }
         }
       }
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
+        window.dispatchEvent(new Event('evo:show-shortcuts'))
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        e.preventDefault()
+        window.dispatchEvent(new Event('evo:print'))
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // URL state sync: ?page= and ?tool= make deep links shareable and keep the
+  // browser's back/forward in step with navigation inside the editor.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const pageParam = Number(url.searchParams.get('page'))
+    const toolParam = url.searchParams.get('tool')
+    if (Number.isFinite(pageParam) && pageParam > 0) {
+      setTimeout(() => gotoPage(pageParam - 1), 300)
+    }
+    if (toolParam) {
+      const valid = ['select','pen','highlight','text','rect','ellipse','line','arrow','redact','eraser'] as const
+      if ((valid as readonly string[]).includes(toolParam)) {
+        store().setTool(toolParam as (typeof valid)[number])
+      }
+    }
+  }, [hasDoc, store])
+
+  useEffect(() => {
+    const unsub = useEditor.subscribe(
+      (s) => ({ page: s.currentPage, tool: s.tool, hasPages: s.pages.length > 0 }),
+      (curr) => {
+        if (!curr.hasPages) return
+        const url = new URL(window.location.href)
+        url.searchParams.set('page', String(curr.page + 1))
+        url.searchParams.set('tool', curr.tool)
+        window.history.replaceState(null, '', url.toString())
+      },
+      { equalityFn: shallow },
+    )
+    return unsub
   }, [])
 
   // Drag-and-drop a PDF anywhere to open it.
@@ -170,6 +223,7 @@ export default function Home() {
           justUpgraded={justUpgraded}
         />
         <UpgradeDialog />
+        <PasswordDialogHost />
       </>
     )
   }
@@ -183,6 +237,7 @@ export default function Home() {
         <SidePanel />
       </div>
       <UpgradeDialog />
+      <PasswordDialogHost />
       {dragOver && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-sky-500/20 backdrop-blur-sm">
           <div className="rounded-xl border-2 border-dashed border-sky-300 bg-zinc-950/90 px-10 py-8 text-lg font-semibold text-sky-200">

@@ -11,12 +11,17 @@ A best-in-class, AI-powered PDF editor that runs entirely client-side. No server
 
 ## Features
 
-- **Full editor** — pen, highlight, text, rectangle, ellipse, line, arrow, redaction boxes, eraser; select / move / resize; 50-step undo-redo; keyboard shortcuts
+- **Full editor** — pen, highlight, text, rectangle, ellipse, line, arrow, redaction boxes, eraser; select / move / resize; 50-step undo-redo; keyboard shortcuts (press `?` for the full list)
 - **Signatures & stamps** — draw a signature, click to place; image stamps
-- **Page surgery** — drag-reorder thumbnails, rotate, delete, insert blank pages, merge multiple PDFs (drop a second file in)
-- **Flattened export** — vector annotations via pdf-lib, rotation-corrected geometry, WinAnsi-safe text
+- **Page surgery** — drag-reorder thumbnails, rotate, delete, insert blank pages, merge multiple PDFs (drop a second file in), **extract any page range to a new PDF**
+- **Fill forms** — interactive overlay for AcroForm text fields, checkboxes, and dropdowns; filled values flatten into the export as real text
+- **Password-protected PDFs** — decrypt on open with an inline password prompt; nothing leaves the tab
+- **Print** — browser-native printing of every page at crisp 2× resolution, Ctrl / ⌘ + P
+- **Outline / bookmarks** — reads the PDF's embedded outline and jumps on click
+- **Flattened export** — vector annotations via pdf-lib, rotation-corrected geometry, WinAnsi-safe text, filled-form flattening
 - **Full-text search** — across all pages, jump to hit
 - **EvometaClaw local AI** — extractive summaries, keywords, PII scan (email / SSN / phone / card / IBAN / IP) with one-click redaction, AcroForm field detection. No API keys, no network
+- **Shareable deep links** — `?page=` and `?tool=` sync to the URL; back/forward works; installable as a PWA with `.pdf` file handler
 - **Session restore** — autosaves to IndexedDB; pick up where you left off
 
 ## Freemium model

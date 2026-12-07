@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
-import type { Annotation, PageMeta, Snapshot, Tool } from '@/types'
+import type { Annotation, FormValueMap, PageMeta, Snapshot, Tool } from '@/types'
 import { uid } from '@/types'
 import { isPremium } from '@/lib/entitlement'
 
@@ -25,14 +25,19 @@ type EditorState = {
   upgradeOpen: boolean
   upgradeReason: string | null
   premium: boolean
+  // AcroForm fills, keyed by source doc id → field name → value. Flattened at
+  // export time so free and premium flows both produce a valid filled PDF.
+  formValues: Record<string, FormValueMap>
 
   setUpgradeOpen: (open: boolean, reason?: string) => void
   setPremiumState: (premium: boolean) => void
+  setFormValue: (srcId: string, name: string, value: string | boolean) => void
   restoreSession: (s: {
     docName: string
     srcDocs: Record<string, ArrayBuffer>
     pages: PageMeta[]
     annotations: Record<string, Annotation[]>
+    formValues?: Record<string, FormValueMap>
   }) => void
 
   openDoc: (name: string, bytes: ArrayBuffer) => void
@@ -83,10 +88,18 @@ export const useEditor = create<EditorState>()(subscribeWithSelector((set) => ({
   upgradeOpen: false,
   upgradeReason: null,
   premium: isPremium(),
+  formValues: {},
 
   setUpgradeOpen: (upgradeOpen, reason) =>
     set({ upgradeOpen, upgradeReason: reason ?? null }),
   setPremiumState: (premium) => set({ premium }),
+  setFormValue: (srcId, name, value) =>
+    set((s) => ({
+      formValues: {
+        ...s.formValues,
+        [srcId]: { ...(s.formValues[srcId] ?? {}), [name]: value },
+      },
+    })),
 
   restoreSession: (s) =>
     set({
@@ -94,6 +107,7 @@ export const useEditor = create<EditorState>()(subscribeWithSelector((set) => ({
       srcDocs: s.srcDocs,
       pages: s.pages,
       annotations: s.annotations,
+      formValues: s.formValues ?? {},
       history: [],
       future: [],
       currentPage: 0,
@@ -106,6 +120,7 @@ export const useEditor = create<EditorState>()(subscribeWithSelector((set) => ({
       srcDocs: { main: bytes },
       pages: [],
       annotations: {},
+      formValues: {},
       history: [],
       future: [],
       currentPage: 0,
@@ -134,6 +149,7 @@ export const useEditor = create<EditorState>()(subscribeWithSelector((set) => ({
       srcDocs: {},
       pages: [],
       annotations: {},
+      formValues: {},
       history: [],
       future: [],
       selectedId: null,

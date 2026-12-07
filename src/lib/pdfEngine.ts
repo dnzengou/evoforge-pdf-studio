@@ -10,17 +10,64 @@ export type LoadedDoc = {
 
 const docCache = new Map<string, Promise<LoadedDoc>>()
 
-export function loadDoc(srcId: string, bytes?: ArrayBuffer): Promise<LoadedDoc> {
+export class PdfPasswordError extends Error {
+  needsPassword: boolean
+  incorrect: boolean
+  constructor(needsPassword: boolean, incorrect: boolean) {
+    super(incorrect ? 'Incorrect PDF password' : 'PDF is password-protected')
+    this.name = 'PdfPasswordError'
+    this.needsPassword = needsPassword
+    this.incorrect = incorrect
+  }
+}
+
+export type LoadOpts = {
+  password?: string
+  // Prompt callback: resolves with the user's password, or null to abort. Runs
+  // once per wrong-password round (pdfjs retries internally via its own callback,
+  // but we surface it as a promise for a React dialog).
+  onPassword?: (incorrect: boolean) => Promise<string | null>
+}
+
+export function loadDoc(
+  srcId: string,
+  bytes?: ArrayBuffer,
+  opts: LoadOpts = {},
+): Promise<LoadedDoc> {
   let cached = docCache.get(srcId)
   if (!cached) {
     if (!bytes) throw new Error(`doc ${srcId} not loaded yet`)
-    cached = pdfjs.getDocument({ data: bytes.slice(0) }).promise.then((doc) => ({
-      doc,
-      numPages: doc.numPages,
-    }))
+    cached = openWithPassword(bytes, opts)
     docCache.set(srcId, cached)
+    // If the open fails, drop the cache slot so the next attempt can retry.
+    cached.catch(() => docCache.delete(srcId))
   }
   return cached
+}
+
+async function openWithPassword(bytes: ArrayBuffer, opts: LoadOpts): Promise<LoadedDoc> {
+  const data = bytes.slice(0)
+  let password = opts.password
+  for (let round = 0; round < 5; round++) {
+    const task = pdfjs.getDocument({ data: data.slice(0), password })
+    try {
+      const doc = await task.promise
+      return { doc, numPages: doc.numPages }
+    } catch (err) {
+      const e = err as { name?: string; code?: number; message?: string }
+      const needs = e?.name === 'PasswordException' || /password/i.test(e?.message ?? '')
+      if (!needs) throw err
+      if (!opts.onPassword) throw new PdfPasswordError(true, round > 0)
+      const next = await opts.onPassword(round > 0 || !!password)
+      if (!next) throw new PdfPasswordError(true, false)
+      password = next
+    }
+  }
+  throw new PdfPasswordError(true, true)
+}
+
+export function clearDocCache() {
+  docCache.clear()
 }
 
 // Display-space size after user rotation: width/height swap on odd quarter turns.
@@ -154,16 +201,90 @@ export async function matchRects(
   return hits
 }
 
-export type WidgetInfo = { name: string; fieldType: string }
+export type WidgetInfo = {
+  name: string
+  fieldType: string
+  rect?: [number, number, number, number]
+  displayRect?: Rect
+  value?: string
+  checked?: boolean
+  options?: string[]
+  multiLine?: boolean
+}
 
-export async function formFields(srcId: string, srcIndex: number): Promise<WidgetInfo[]> {
-  const { doc } = await loadDoc(srcId)
-  const page = await doc.getPage(srcIndex + 1)
+type PdfWidgetAnnotation = {
+  subtype?: string
+  fieldName?: string
+  fieldType?: string
+  rect?: number[]
+  fieldValue?: string | string[]
+  buttonValue?: string
+  options?: { exportValue?: string; displayValue?: string }[] | string[]
+  multiLine?: boolean
+}
+
+// pdf.js returns each widget's rect in raw user space. For the editable overlay
+// we need the rect in the viewport's display space so it lines up with what the
+// user sees after rotation and scale. Scale 1 is what PageView expects — zoom
+// is applied outside.
+export async function formFields(srcId: string, srcIndex: number, rotation = 0): Promise<WidgetInfo[]> {
+  const { page, vp } = await viewport(srcId, srcIndex, rotation, 1)
   const annots = await page.getAnnotations()
   return annots
-    .filter((a) => a.subtype === 'Widget')
-    .map((a) => ({
-      name: (a as { fieldName?: string }).fieldName ?? '(unnamed)',
-      fieldType: (a as { fieldType?: string }).fieldType ?? '?',
-    }))
+    .filter((a: PdfWidgetAnnotation) => a.subtype === 'Widget')
+    .map((a: PdfWidgetAnnotation) => {
+      const r = a.rect ?? [0, 0, 0, 0]
+      const [x1, y1, x2, y2] = r
+      const [vx1, vy1] = vp.convertToViewportPoint(x1, y1)
+      const [vx2, vy2] = vp.convertToViewportPoint(x2, y2)
+      const x = Math.min(vx1, vx2)
+      const yTop = Math.min(vy1, vy2)
+      const w = Math.abs(vx2 - vx1)
+      const h = Math.abs(vy2 - vy1)
+      // pdf.js viewport is top-origin; the editor's display space is bottom-origin.
+      const y = vp.height - yTop - h
+      const raw = (a.options ?? []) as unknown as (string | { exportValue?: string; displayValue?: string })[]
+      const options = raw.map((o) => (typeof o === 'string' ? o : o.displayValue ?? o.exportValue ?? ''))
+      return {
+        name: a.fieldName ?? '(unnamed)',
+        fieldType: a.fieldType ?? '?',
+        rect: r as [number, number, number, number],
+        displayRect: { x, y, w, h },
+        value: Array.isArray(a.fieldValue) ? a.fieldValue[0] : a.fieldValue,
+        checked: a.fieldValue === 'Yes' || a.fieldValue === a.buttonValue,
+        options: options.length ? options : undefined,
+        multiLine: !!a.multiLine,
+      }
+    })
+}
+
+export async function getOutlineTree(
+  srcId: string,
+): Promise<{ title: string; pageIndex: number | null; children: unknown[] }[]> {
+  const { doc } = await loadDoc(srcId)
+  const raw = await doc.getOutline()
+  if (!raw?.length) return []
+  type RawItem = { title: string; dest?: unknown; items?: RawItem[] }
+  const resolve = async (
+    items: RawItem[],
+  ): Promise<{ title: string; pageIndex: number | null; children: unknown[] }[]> => {
+    const out: { title: string; pageIndex: number | null; children: unknown[] }[] = []
+    for (const item of items) {
+      let pageIndex: number | null = null
+      try {
+        const dest = typeof item.dest === 'string' ? await doc.getDestination(item.dest) : item.dest
+        const d = dest as unknown[] | null | undefined
+        if (d && d[0]) pageIndex = await doc.getPageIndex(d[0] as { num: number; gen: number })
+      } catch {
+        // Unresolvable destinations (remote links, actions) are left null.
+      }
+      out.push({
+        title: item.title || '(untitled)',
+        pageIndex,
+        children: item.items?.length ? await resolve(item.items) : [],
+      })
+    }
+    return out
+  }
+  return resolve(raw as RawItem[])
 }

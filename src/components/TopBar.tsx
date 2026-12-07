@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { exportPdf } from '@/lib/exportPdf'
 import { loadDoc, pageText } from '@/lib/pdfEngine'
+import { printPdf } from '@/lib/printPdf'
 import { BUY_ME_A_COFFEE, FREE_LIMITS } from '@/config/monetization'
 import { canExport, recordExport } from '@/lib/entitlement'
 import { useEditor } from '@/store'
@@ -8,6 +9,8 @@ import type { Tool } from '@/types'
 import { uid } from '@/types'
 import { gotoPage } from './EditorArea'
 import { SignaturePad } from './SignaturePad'
+import { ShortcutsDialog } from './ShortcutsDialog'
+import { SplitDialog } from './SplitDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
@@ -27,6 +30,8 @@ import {
   FolderOpen,
   Highlighter,
   Image as ImageIcon,
+  Keyboard,
+  Maximize,
   Minus,
   Coffee,
   Crown,
@@ -34,7 +39,9 @@ import {
   PenLine,
   PenTool,
   Plus,
+  Printer,
   Redo2,
+  Scissors,
   Search,
   Slash,
   Square,
@@ -69,6 +76,9 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
   const imgRef = useRef<HTMLInputElement>(null)
   const [sigOpen, setSigOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [printing, setPrinting] = useState(false)
+  const [splitOpen, setSplitOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<{ page: number; snippet: string }[] | null>(null)
 
@@ -84,7 +94,10 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
     setSaving(true)
     try {
       const watermark = s.premium ? undefined : FREE_LIMITS.watermark
-      const bytes = await exportPdf(s.srcDocs, s.pages, s.annotations, { watermark })
+      const bytes = await exportPdf(s.srcDocs, s.pages, s.annotations, {
+        watermark,
+        formValues: s.formValues,
+      })
       recordExport()
       const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' })
       const url = URL.createObjectURL(blob)
@@ -119,6 +132,33 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
     setHits(found)
     if (found.length) gotoPage(found[0].page)
   }
+
+  const doPrint = async () => {
+    if (!pages.length || printing) return
+    setPrinting(true)
+    try {
+      await printPdf(pages, docName)
+    } catch {
+      // Popup blocked — user sees nothing; a toast would help but keeps surface small.
+    } finally {
+      setPrinting(false)
+    }
+  }
+
+  // Window events let global shortcuts (Ctrl+P, ?) open these dialogs without
+  // lifting the state up to Home. Declared after doPrint so the lint rule's
+  // temporal-dead-zone check is satisfied.
+  useEffect(() => {
+    const onShow = () => setShortcutsOpen(true)
+    const onPrint = () => { void doPrint() }
+    window.addEventListener('evo:show-shortcuts', onShow)
+    window.addEventListener('evo:print', onPrint)
+    return () => {
+      window.removeEventListener('evo:show-shortcuts', onShow)
+      window.removeEventListener('evo:print', onPrint)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const pickStamp = (f: File) => {
     const reader = new FileReader()
@@ -161,6 +201,8 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
           onClick={save} disabled={saving || !pages.length}>
           <Download size={14} /> {saving ? 'Saving…' : 'Export'}
         </Button>
+        <BarBtn label="Print" onClick={doPrint} icon={<Printer size={16} />} disabled={!pages.length || printing} />
+        <BarBtn label="Extract pages" onClick={() => setSplitOpen(true)} icon={<Scissors size={16} />} disabled={!pages.length} />
         <Separator orientation="vertical" className="mx-1 h-6 bg-zinc-800" />
 
         {TOOLS.map((t) => (
@@ -216,6 +258,8 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
             {Math.round(zoom * 100)}%
           </button>
           <BarBtn label="Zoom in" onClick={() => store().setZoom(Math.min(4, zoom + 0.15))} icon={<Plus size={14} />} />
+          <BarBtn label="Actual size (100%)" onClick={() => store().setZoom(1)} icon={<span className="text-[10px] font-bold">1:1</span>} />
+          <BarBtn label="Fit width" onClick={() => store().setZoom(zoom, true)} icon={<Maximize size={13} />} />
         </div>
         <div className="ml-1 flex items-center gap-1 text-xs text-zinc-400">
           <BarBtn label="Previous page" onClick={() => gotoPage(Math.max(0, currentPage - 1))} icon={<ChevronLeft size={14} />} />
@@ -224,6 +268,7 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
         </div>
 
         <div className="ml-auto flex items-center gap-1">
+          <BarBtn label="Keyboard shortcuts (?)" onClick={() => setShortcutsOpen(true)} icon={<Keyboard size={16} />} />
           <Tooltip>
             <TooltipTrigger asChild>
               <a
@@ -290,6 +335,8 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
           setSigOpen(false)
         }}
       />
+      <SplitDialog open={splitOpen} onClose={() => setSplitOpen(false)} />
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </TooltipProvider>
   )
 }
