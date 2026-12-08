@@ -1,0 +1,13 @@
+/* TEAM */
+Maker: Desired Solutions
+Site: https://desiredsolutions.me
+GitHub: https://github.com/dnzengou
+
+/* THANKS */
+pdf-lib, pdfjs-dist, zustand, React, Vite, Tailwind, shadcn/ui, lucide-react
+
+/* SITE */
+Last update: 2026-12-01
+Standards: HTML5, CSS3, TypeScript
+Components: React 19
+Software: Vite 7

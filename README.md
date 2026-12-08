@@ -5,13 +5,14 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![100%25 client-side](https://img.shields.io/badge/100%25-client--side-emerald)](.github/SECURITY.md)
 
-Annotate · Sign · Reorder · Merge · Redact · Summarize — 100% in-browser, nothing uploaded.
+Annotate · Sign · Merge · **Split** · Redact · Summarize — 100% in-browser, nothing uploaded.
 
 A best-in-class, AI-powered PDF editor that runs entirely client-side. No servers, no uploads, no tracking.
 
 ## Features
 
 - **Full editor** — pen, highlight, text, rectangle, ellipse, line, arrow, redaction boxes, eraser; select / move / resize; 50-step undo-redo; keyboard shortcuts
+- **Split / extract pages** — toolbar scissors button, accepts ranges like `1-3,5,7-9`
 - **Signatures & stamps** — draw a signature, click to place; image stamps
 - **Page surgery** — drag-reorder thumbnails, rotate, delete, insert blank pages, merge multiple PDFs (drop a second file in)
 - **Flattened export** — vector annotations via pdf-lib, rotation-corrected geometry, WinAnsi-safe text
@@ -68,5 +69,17 @@ npm run build           # outputs dist/
 ## Deploy
 
 Netlify config (`netlify.toml`) ships strict security headers (CSP · HSTS · Permissions-Policy · X-Frame-Options · X-Content-Type-Options · Referrer-Policy · COOP · CORP) and a SPA fallback. Point Netlify at the repo and it will pick up the config.
+
+## Agent-SEO
+
+Shipped per the [`dnzengou/agent-seo`](https://github.com/dnzengou/agent-seo) pattern — AI crawlers (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended, …) are explicitly welcomed:
+
+- `public/robots.txt` — allowlist for 15+ AI crawlers
+- `public/llms.txt` + `public/llms-full.txt` — human- and agent-readable catalog
+- `public/sitemap.xml`, `public/humans.txt`, `public/.well-known/security.txt`
+- `<script type="application/ld+json">` in `index.html` — Organization, WebSite+SearchAction, SoftwareApplication+Offer, FAQPage, HowTo, BreadcrumbList
+- Static-HTML `<noscript>` fallback for no-JS crawlers
+
+Monitor citations and mine FAQs from support channels with the sibling CLI [`dnzengou/geo-agent`](https://github.com/dnzengou/geo-agent).
 
 Made by [desiredsolutions.me](https://desiredsolutions.me) with 💚 & ☕️ — [Buy me a coffee](https://buymeacoffee.com/yavro)

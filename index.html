@@ -3,10 +3,146 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Evoforge PDF Studio</title>
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://evoforge-pdf-studio.netlify.app/" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <title>Evoforge PDF Studio — Edit, Sign, Redact, Summarize PDFs (100% in-browser)</title>
+    <meta name="description" content="Free in-browser PDF editor. Annotate, sign, reorder, merge, redact, extract pages, and summarize with local AI. Zero uploads, zero tracking." />
+    <meta name="keywords" content="pdf editor, edit pdf online, sign pdf, redact pdf, merge pdf, split pdf, extract pages, pdf summary, private pdf, client-side pdf, local ai pdf" />
+    <meta name="author" content="desiredsolutions.me" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Evoforge PDF Studio" />
+    <meta property="og:title" content="Evoforge PDF Studio — private, in-browser PDF editor" />
+    <meta property="og:description" content="Annotate · Sign · Merge · Redact · Extract · Summarize. Your PDF never leaves the tab." />
+    <meta property="og:url" content="https://evoforge-pdf-studio.netlify.app/" />
+    <meta property="og:image" content="/og-cover.svg" />
+    <meta property="og:locale" content="en_US" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Evoforge PDF Studio" />
+    <meta name="twitter:description" content="Private, in-browser PDF editor with local AI. No uploads." />
+    <meta name="twitter:image" content="/og-cover.svg" />
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://desiredsolutions.me/#org",
+          "name": "Desired Solutions",
+          "url": "https://desiredsolutions.me",
+          "sameAs": [
+            "https://github.com/dnzengou",
+            "https://buymeacoffee.com/yavro"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://evoforge-pdf-studio.netlify.app/#website",
+          "name": "Evoforge PDF Studio",
+          "url": "https://evoforge-pdf-studio.netlify.app/",
+          "publisher": { "@id": "https://desiredsolutions.me/#org" },
+          "inLanguage": "en",
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://evoforge-pdf-studio.netlify.app/?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://evoforge-pdf-studio.netlify.app/#app",
+          "name": "Evoforge PDF Studio",
+          "alternateName": ["Evoforge PDF", "PDF Studio by Desired Solutions"],
+          "url": "https://evoforge-pdf-studio.netlify.app/",
+          "applicationCategory": "BusinessApplication",
+          "applicationSubCategory": "PDF Editor",
+          "operatingSystem": "Any (browser)",
+          "inLanguage": "en",
+          "featureList": [
+            "Annotate PDF (pen, highlight, text, shapes)",
+            "Sign PDF (drawn signature)",
+            "Merge PDFs",
+            "Split PDF / extract pages",
+            "Reorder & rotate pages",
+            "Redact with one click (PII scan)",
+            "Local AI summary & keywords",
+            "AcroForm field detection",
+            "Flattened export",
+            "Session restore"
+          ],
+          "offers": [
+            { "@type": "Offer", "price": "0", "priceCurrency": "USD", "name": "Free" },
+            { "@type": "Offer", "price": "9", "priceCurrency": "USD", "name": "Premium (one-time)" }
+          ],
+          "publisher": { "@id": "https://desiredsolutions.me/#org" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://evoforge-pdf-studio.netlify.app/" }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Does my PDF get uploaded?",
+              "acceptedAnswer": { "@type": "Answer", "text": "No. Everything runs locally in your browser. There is no backend and no upload endpoint." }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I split or extract pages from a PDF?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Select pages in the sidebar, then use Export selection to save them as a new PDF." }
+            },
+            {
+              "@type": "Question",
+              "name": "Is there an API key or account required?",
+              "acceptedAnswer": { "@type": "Answer", "text": "No. The local AI is pure in-browser code — no API keys, no sign-in, no tracking." }
+            },
+            {
+              "@type": "Question",
+              "name": "How do I redact personal information?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Open the Redact tab, scan for PII, then click Cover to burn a redaction box into the exported PDF." }
+            }
+          ]
+        },
+        {
+          "@type": "HowTo",
+          "name": "Edit a PDF privately in your browser",
+          "totalTime": "PT2M",
+          "step": [
+            { "@type": "HowToStep", "name": "Open a PDF", "text": "Drag a PDF onto the page, or click to open." },
+            { "@type": "HowToStep", "name": "Edit", "text": "Annotate, sign, highlight, reorder pages, or merge another PDF." },
+            { "@type": "HowToStep", "name": "Redact", "text": "Run PII scan in the Redact tab, then click Cover all." },
+            { "@type": "HowToStep", "name": "Export", "text": "Click Export to download a flattened PDF." }
+          ]
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <noscript>
+        <main style="max-width:640px;margin:48px auto;font-family:system-ui;color:#e2e8f0;background:#0f172a;padding:32px;border-radius:12px;">
+          <h1 style="font-size:28px;margin:0 0 8px;">Evoforge PDF Studio</h1>
+          <p style="opacity:.8;margin:0 0 16px;">Annotate · Sign · Reorder · Merge · Redact · Split · Summarize — 100% in-browser.</p>
+          <p>Enable JavaScript to use the editor. The app is a static SPA; your PDF never leaves this tab.</p>
+          <ul>
+            <li><a href="/llms.txt" style="color:#7dd3fc;">For AI agents: /llms.txt</a></li>
+            <li><a href="https://github.com/dnzengou/evoforge-pdf-studio" style="color:#7dd3fc;">Source on GitHub</a></li>
+          </ul>
+        </main>
+      </noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

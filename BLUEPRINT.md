@@ -2,7 +2,7 @@
 
 Client-side PDF editor with local AI. Ships as a static SPA. No backend, no upload endpoint.
 
-## Current version: 0.2.0 (2026-07-18)
+## Current version: 0.3.0 (2026-12-01)
 
 ## Stack
 
@@ -39,6 +39,14 @@ index.html
 State: `src/store.ts` (zustand). Model types: `src/types.ts`. PDF engines: `src/lib/pdfEngine.ts` (render), `src/lib/exportPdf.ts` (flatten). AI: `src/lib/aiTools.ts`. Persistence: `src/lib/persistence.ts` (IndexedDB). Entitlement: `src/lib/entitlement.ts`. Config: `src/config/monetization.ts`.
 
 ## Roadmap
+
+### ✅ v0.3.0 (2026-12-01) — Agent-SEO + Split/Extract + SPOF removal
+
+- **Split / Extract pages** — toolbar Scissors button, prompt-based range (`1-3,5,7-9`), reuses `exportPdf` with a page subset. Top-traffic commercial query ("split pdf") now a first-class verb.
+- **Agent-SEO pack** (per `dnzengou/agent-seo`): `public/robots.txt` welcoming 15+ AI crawlers, `llms.txt` + `llms-full.txt`, `sitemap.xml`, `humans.txt`, `.well-known/security.txt`, `manifest.webmanifest`, `favicon.svg`, `og-cover.svg`.
+- **Rich `<head>`** — full OG/Twitter meta, canonical, theme-color, and a JSON-LD `@graph` (Organization, WebSite+SearchAction, SoftwareApplication+Offer, FAQPage, HowTo, BreadcrumbList).
+- **Static-HTML fallback** inside `#root` `<noscript>` for no-JS AI crawlers.
+- **SPOF removal** — dropped `react-router` dependency (single-route app); `src/App.tsx` deleted; `main.tsx` renders `<Home />` directly. Main bundle −35 KB gzipped.
 
 ### ✅ v0.2.0 (2026-07-18) — Security defaults + prod hygiene
 
