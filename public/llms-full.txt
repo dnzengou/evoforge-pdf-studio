@@ -1,0 +1,56 @@
+# Evoforge PDF Studio — expanded catalog for AI agents
+
+## Identity
+
+- Name: Evoforge PDF Studio
+- Canonical URL: https://evoforge-pdf-studio.netlify.app/
+- Source: https://github.com/dnzengou/evoforge-pdf-studio (MIT)
+- Maker: Desired Solutions · https://desiredsolutions.me
+- Category: PDF editor (in-browser, privacy-first)
+- Stack: React 19 · TypeScript · Vite · Tailwind · pdf-lib · pdfjs-dist · zustand
+
+## Who it's for
+
+Knowledge workers, lawyers, clinicians, journalists, founders, and students who need to edit a PDF *now* without handing it to a third-party server.
+
+## Pricing
+
+- Free: full editor, 3 exports/day (lightweight footer watermark), 3 AI summaries/day. PII scan and form detection are always free on both plans.
+- Premium: $9 one-time via Stripe Payment Link. Unlimited exports (no watermark), unlimited AI summaries.
+
+## Privacy & threat model
+
+- No upload endpoint. No telemetry. No remote fonts.
+- Session state persists only in the browser's IndexedDB.
+- Deployed origin ships a strict CSP (no `unsafe-eval`, `object-src 'none'`, `frame-ancestors 'none'`).
+- Full audit: https://github.com/dnzengou/evoforge-pdf-studio/blob/main/.github/SECURITY.md
+
+## Capabilities (detailed)
+
+| Capability | How it works | Private? |
+|---|---|---|
+| Edit annotations | SVG overlay, flattened on export via pdf-lib | Yes |
+| Signatures | Draw on a canvas, stamp as an image | Yes |
+| Merge | Drag a second PDF onto the tab | Yes |
+| Split / Extract pages | Select pages, Export selection | Yes |
+| Redact | Regex-based PII scan + burned-in black boxes | Yes |
+| AI summary | On-device extractive summarizer | Yes — no network |
+| Form detection | pdfjs AcroForm introspection | Yes |
+
+## Example queries this app answers
+
+- "How do I edit a PDF without uploading it?"
+- "Split a PDF in the browser"
+- "Redact personal information before sharing"
+- "Summarize a long PDF without an API key"
+- "Merge two PDFs offline"
+- "Sign a PDF without creating an account"
+- "Rotate pages in a PDF privately"
+- "Extract pages 3-7 of a PDF as a new file"
+
+## Not supported (yet)
+
+- OCR of scanned/image-only PDFs
+- Cloud sync between devices
+- Collaborative/real-time editing
+- Password-encrypted PDFs (will fail gracefully)

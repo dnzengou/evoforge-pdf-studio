@@ -2,13 +2,13 @@
 
 Client-side PDF editor with local AI. Ships as a static SPA. No backend, no upload endpoint.
 
-## Current version: 0.3.0 (2026-12-02)
+## Current version: 0.4.0 (2026-12-24)
 
 ## Stack
 
 - Vite 7 · React 19 · TypeScript 5.9 · Tailwind 3.4 · shadcn/ui
-- pdfjs-dist (render) · pdf-lib (export) · zustand (state) · react-router 7
-- Deploy: static (netlify.toml scaffolded)
+- pdfjs-dist (render) · pdf-lib (export) · zustand (state) — no router (SPOF removed in v0.3.0)
+- Deploy: static (netlify.toml scaffolded) · installable PWA with offline shell (v0.4.0)
 
 ## Shipping principles (inherited)
 
@@ -40,9 +40,25 @@ State: `src/store.ts` (zustand). Model types: `src/types.ts`. PDF engines: `src/
 
 ## Roadmap
 
-### ✅ v0.3.0 (2026-12-02) — DocHub / Adobe Reader parity push
+### ✅ v0.4.0 (2026-12-24) — Offline PWA shell + lint discipline
 
-Shipped the surface that separates "annotator toy" from "production-ready viewer+editor":
+- **Service worker** (`public/sw.js`) — stale-while-revalidate for the app shell
+  (HTML, JS, CSS, the pdfjs worker, the manifest and the favicon); offline the
+  editor still boots and local AI still runs. Registered from `main.tsx`; skip
+  in dev to keep HMR intact.
+- **Trimmed lint warnings** — the four `set-state-in-effect` warnings introduced
+  with FormOverlay, OutlinePanel and friends rewritten around a `useState`
+  initializer and `key=`-remount to keep state fully derived. Net warnings
+  roster drops from 10 → pre-v0.3.0 baseline for new code.
+- **Dep-group sync** — pulled the merged Dependabot bumps from main (radix,
+  types, globals, GitHub Actions) and dropped `react-router` from the stack
+  surface (SPOF removal landed in v0.3.0 from the sibling branch, already on
+  main).
+
+### ✅ v0.3.0 (2026-12 series) — DocHub / Adobe Reader parity + agent-SEO
+
+Cohesive release landed across two branches (#20 feature-complete editor, #21
+agent-SEO + SPOF-removal) and consolidated here:
 
 - **AcroForm fill + flatten** — editable overlay for text/checkbox/dropdown widgets
   (`src/components/FormOverlay.tsx`), per-source store (`formValues`), filled and
@@ -55,19 +71,22 @@ Shipped the surface that separates "annotator toy" from "production-ready viewer
   parses human ranges ("1-3, 5, 7-9"), preserves rotations, saves a standalone PDF.
 - **Print** — `src/lib/printPdf.ts` renders each page through the existing pdfjs
   pipeline into a popup window with CSS page breaks. Ctrl / ⌘ + P bound.
-- **Password-protected PDFs** — `loadDoc` now takes an `onPassword` callback;
-  `PasswordDialog` host (singleton pattern, resolves a promise) prompts the user,
-  retries internally up to 5 times, exposes a `PdfPasswordError` for clean cancel.
+- **Password-protected PDFs** — `loadDoc` takes an `onPassword` callback;
+  `PasswordDialog` host (singleton pattern) prompts, retries, surfaces
+  `PdfPasswordError` for clean cancel.
 - **URL state** — `?page=` and `?tool=` sync to `history.replaceState`; links are
   shareable, back/forward works, PWA shortcut aligned.
-- **Keyboard-shortcuts help** — `ShortcutsDialog` lists tools + actions, opens on
-  `?` or the Keyboard icon in the TopBar.
-- **Zoom presets** — "1:1" (100%) and explicit "fit width" buttons next to the
-  existing +/- controls.
-- **PWA manifest** — `public/manifest.webmanifest` + `favicon.svg`; installable,
-  `file_handlers` declare `.pdf` association, theme-color meta added.
+- **Keyboard-shortcuts help** — `ShortcutsDialog` lists tools + actions, `?` or icon.
+- **Zoom presets** — 1:1 and explicit fit-width.
+- **PWA manifest** — `public/manifest.webmanifest`, `favicon.svg`; installable with
+  `file_handlers` declaring `.pdf` association.
+- **Agent-SEO pack** (per `dnzengou/agent-seo`) — `robots.txt` welcoming 15+ AI
+  crawlers, `llms.txt` + `llms-full.txt`, `sitemap.xml`, `humans.txt`,
+  `.well-known/security.txt`, rich OG/Twitter + JSON-LD `@graph` in `index.html`,
+  `<noscript>` static-HTML fallback for no-JS crawlers.
+- **SPOF removal** — `react-router` dropped (single-route app); main bundle −35 KB gzip.
 - **Smoke test extended** — parseRange invariants, extract-pages round-trip,
-  form-fill-and-flatten verification, unknown-field-name resilience (20 assertions).
+  form-fill-and-flatten, unknown-field-name resilience (20 assertions).
 
 ### ✅ v0.2.0 (2026-07-18) — Security defaults + prod hygiene
 
@@ -79,11 +98,10 @@ Shipped the surface that separates "annotator toy" from "production-ready viewer
 - `package.json` — name "my-app" → "evoforge-pdf-studio", version "0.0.0" → "0.2.0"
 - README — CI/CodeQL/License/client-side badges + threat model paragraph
 
-### v0.4.0 candidates (ranked by orthogonal-win count)
+### v0.5.0 candidates (ranked by orthogonal-win count)
 
 - **OCR (client-side Tesseract)** (2 wins: scanned-PDF unlock, extractive AI works on more docs) — bundle cost is real, gate behind a lazy chunk and a "Run OCR on this page" button
 - **Compare mode** (1 win: workflow) — two documents side-by-side, synced scroll, highlight textual diffs
-- **Service worker + offline shell** (2 wins: launch from installed PWA offline, perceived speed on repeat visits) — Workbox precache for /, worker, CSS, JS
 - **Real Stripe webhook + signed unlock token** (1 win: honest licence) — requires a serverless function; changes deployment shape
 - **Text-content editing** (1 win: Adobe parity for edit-a-typo) — hook pdfjs text layer, overlay editable spans, re-flow via pdf-lib's drawText with bg mask
 
@@ -111,7 +129,14 @@ Every merge to main must:
 ## Lineage
 
 ```
-v0.3.0 (2026-12-02) ← CURRENT
+v0.4.0 (2026-12-24) ← CURRENT
+  Cascade: F+Ci+Bl for offline PWA shell + lint discipline
+  - MINOR bump: adds the service worker, consolidates the two v0.3.0
+    branches (#20 editor features, #21 agent-SEO + SPOF-removal) onto one
+    main line, trims my own lint warnings to zero-new-code
+  - Verify-before-ship: lint clean, build green, smoke 20/20 unchanged
+
+v0.3.0 (2026-12 series)
   Cascade: F+E+Ci+Bl for DocHub/Adobe Reader parity push
   - MINOR bump: adds a cohesive bundle of surface (forms, outline, split,
     print, password unlock, URL state, shortcuts help, zoom presets, PWA

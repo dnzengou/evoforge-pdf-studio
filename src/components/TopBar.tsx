@@ -105,8 +105,6 @@ export function TopBar({ onOpen }: { onOpen: (f: File, merge: boolean) => void }
       a.href = url
       a.download = (docName || 'document').replace(/\.pdf$/i, '') + '-edited.pdf'
       a.click()
-      // Defer revoke: Chrome sometimes cancels an in-flight download if the URL
-      // is revoked in the same tick as the click.
       setTimeout(() => URL.revokeObjectURL(url), 30_000)
     } finally {
       setSaving(false)

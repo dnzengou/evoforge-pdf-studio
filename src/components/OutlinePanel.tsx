@@ -12,7 +12,9 @@ export function OutlinePanel() {
 
   useEffect(() => {
     let live = true
-    setNodes(null)
+    // Don't clear nodes synchronously — would re-render the parent via a
+    // setState-in-effect. The prior outline shows for one frame before the
+    // next resolves, which is fine UX.
     buildOutline(srcDocs, pages)
       .then((n) => live && setNodes(n))
       .catch(() => live && setNodes([]))

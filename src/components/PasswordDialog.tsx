@@ -3,48 +3,30 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Lock } from 'lucide-react'
+import { resolvePending, subscribe } from '@/lib/passwordBus'
 
-type Request = {
-  incorrect: boolean
-  resolve: (password: string | null) => void
-}
-
-let pending: Request | null = null
-const listeners = new Set<(r: Request | null) => void>()
-
-// Exposed to pdfEngine's onPassword callback. Resolves when the user submits or
-// cancels the dialog, so loadDoc can retry or abort.
-export function requestPassword(incorrect: boolean): Promise<string | null> {
-  return new Promise<string | null>((resolve) => {
-    pending = { incorrect, resolve }
-    for (const fn of listeners) fn(pending)
-  })
-}
+type Req = { incorrect: boolean } | null
 
 export function PasswordDialogHost() {
-  const [req, setReq] = useState<Request | null>(pending)
+  const [req, setReq] = useState<Req>(null)
   const [value, setValue] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    const fn = (r: Request | null) => {
-      setReq(r)
-      setValue('')
-    }
-    listeners.add(fn)
-    return () => {
-      listeners.delete(fn)
-    }
-  }, [])
+  useEffect(
+    () =>
+      subscribe((r) => {
+        setReq(r ? { incorrect: r.incorrect } : null)
+        setValue('')
+      }),
+    [],
+  )
 
   useEffect(() => {
     if (req) setTimeout(() => inputRef.current?.focus(), 50)
   }, [req])
 
   const close = (pw: string | null) => {
-    if (!req) return
-    req.resolve(pw)
-    pending = null
+    resolvePending(pw)
     setReq(null)
     setValue('')
   }

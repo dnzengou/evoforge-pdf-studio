@@ -12,7 +12,8 @@ import { EditorArea, gotoPage } from '@/components/EditorArea'
 import { SidePanel } from '@/components/SidePanel'
 import { UpgradeDialog } from '@/components/UpgradeDialog'
 import { FooterSig } from '@/components/FooterSig'
-import { PasswordDialogHost, requestPassword } from '@/components/PasswordDialog'
+import { PasswordDialogHost } from '@/components/PasswordDialog'
+import { requestPassword } from '@/lib/passwordBus'
 import { BUY_ME_A_COFFEE } from '@/config/monetization'
 import { Coffee, FileUp, History, ShieldCheck, Sparkles, Zap } from 'lucide-react'
 
@@ -278,7 +279,7 @@ function Landing({
         <h1 className="text-3xl font-bold tracking-tight">Evoforge PDF Studio</h1>
       </div>
       <p className="mb-8 text-sm text-zinc-400">
-        Annotate · Sign · Reorder · Merge · Redact · Summarize — 100% in-browser, nothing uploaded.
+        Annotate · Sign · Merge · Split · Redact · Summarize — 100% in-browser, nothing uploaded.
       </p>
       {saved && (
         <button

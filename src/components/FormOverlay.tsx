@@ -27,17 +27,15 @@ export function FormOverlay({
   const [widgets, setWidgets] = useState<WidgetMeta[] | null>(null)
 
   useEffect(() => {
-    if (meta.srcId === BLANK_SRC) {
-      setWidgets([])
-      return
-    }
     let live = true
-    formFields(meta.srcId, meta.srcIndex, meta.rotation)
-      .then((list) => {
-        if (!live) return
-        setWidgets(list.map((w) => ({ ...w, pageId: meta.id, srcId: meta.srcId })))
-      })
-      .catch(() => live && setWidgets([]))
+    const task =
+      meta.srcId === BLANK_SRC
+        ? Promise.resolve<WidgetInfo[]>([])
+        : formFields(meta.srcId, meta.srcIndex, meta.rotation).catch(() => [])
+    task.then((list) => {
+      if (!live) return
+      setWidgets(list.map((w) => ({ ...w, pageId: meta.id, srcId: meta.srcId })))
+    })
     return () => {
       live = false
     }

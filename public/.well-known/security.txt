@@ -1,0 +1,5 @@
+Contact: https://github.com/dnzengou/evoforge-pdf-studio/security/advisories/new
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: en
+Canonical: https://evoforge-pdf-studio.netlify.app/.well-known/security.txt
+Policy: https://github.com/dnzengou/evoforge-pdf-studio/blob/main/.github/SECURITY.md
