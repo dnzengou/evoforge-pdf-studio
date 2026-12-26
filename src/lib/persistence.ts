@@ -1,11 +1,13 @@
 // Session autosave → IndexedDB. Retention hook: user returns, work is waiting.
-import type { Annotation, PageMeta } from '@/types'
+import type { Annotation, FormValueMap, PageMeta } from '@/types'
 
 export type SavedSession = {
   docName: string
   srcDocs: Record<string, ArrayBuffer>
   pages: PageMeta[]
   annotations: Record<string, Annotation[]>
+  // Legacy sessions won't have it; store treats undefined as empty.
+  formValues?: Record<string, FormValueMap>
   savedAt: number
 }
 

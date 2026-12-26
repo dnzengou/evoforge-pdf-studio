@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
-import type { Annotation, PageMeta, Point } from '@/types'
+import type { Annotation, FormValueMap, PageMeta, Point } from '@/types'
 
 type Rgb = [number, number, number]
 
@@ -198,18 +198,60 @@ function drawOne(
   })()
 }
 
+// Fill AcroForm fields on the source doc in place and flatten so the filled
+// values travel with copyPages. Unknown names are skipped — a stale saved value
+// after a template change shouldn't block the export.
+async function fillAndFlatten(doc: PDFDocument, values: FormValueMap) {
+  const form = doc.getForm()
+  for (const [name, value] of Object.entries(values)) {
+    try {
+      const field = form.getField(name)
+      const cn = field.constructor.name
+      if (cn === 'PDFTextField') {
+        (field as unknown as { setText: (v: string) => void }).setText(String(value))
+      } else if (cn === 'PDFCheckBox') {
+        if (value) (field as unknown as { check: () => void }).check()
+        else (field as unknown as { uncheck: () => void }).uncheck()
+      } else if (cn === 'PDFDropdown' || cn === 'PDFOptionList') {
+        try {
+          (field as unknown as { select: (v: string | string[]) => void }).select(String(value))
+        } catch {
+          // option not in list — skip
+        }
+      } else if (cn === 'PDFRadioGroup') {
+        try {
+          (field as unknown as { select: (v: string) => void }).select(String(value))
+        } catch {
+          // skip
+        }
+      }
+    } catch {
+      // field missing in this source — skip
+    }
+  }
+  try {
+    form.flatten()
+  } catch {
+    // Some PDFs have forms whose flattening pdf-lib rejects (unsupported fonts).
+    // Leave them as-is: values are still filled, just interactive.
+  }
+}
+
 export async function exportPdf(
   srcDocs: Record<string, ArrayBuffer>,
   pages: PageMeta[],
   annotations: Record<string, Annotation[]>,
-  opts: { watermark?: string } = {},
+  opts: { watermark?: string; formValues?: Record<string, FormValueMap> } = {},
 ): Promise<Uint8Array> {
   const out = await PDFDocument.create()
   const font = await out.embedFont(StandardFonts.Helvetica)
   const embedded = new Map<string, import('pdf-lib').PDFImage>()
   const sources = new Map<string, PDFDocument>()
   for (const [srcId, bytes] of Object.entries(srcDocs)) {
-    sources.set(srcId, await PDFDocument.load(bytes.slice(0), { ignoreEncryption: true }))
+    const src = await PDFDocument.load(bytes.slice(0), { ignoreEncryption: true })
+    const values = opts.formValues?.[srcId]
+    if (values && Object.keys(values).length) await fillAndFlatten(src, values)
+    sources.set(srcId, src)
   }
   for (const meta of pages) {
     const src = sources.get(meta.srcId)

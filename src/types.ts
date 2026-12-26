@@ -48,6 +48,28 @@ export type PiiHit = {
   rects: { x: number; y: number; w: number; h: number }[]
 }
 
-export type FormField = { pageId: string; name: string; fieldType: string }
+export type FormField = {
+  pageId: string
+  name: string
+  fieldType: string
+  // Raw PDF user-space rect [llx, lly, urx, ury] — populated when the widget
+  // overlay needs to be drawn; absent in the SidePanel detect-only path.
+  rect?: [number, number, number, number]
+  // Display-space rect (points, after the page's user rotation). Used by the
+  // live form-fill overlay in PageView.
+  displayRect?: { x: number; y: number; w: number; h: number }
+  value?: string
+  checked?: boolean
+  options?: string[]
+  multiLine?: boolean
+}
+
+export type FormValueMap = Record<string, string | boolean>
+
+export type OutlineNode = {
+  title: string
+  pageIndex: number | null
+  children: OutlineNode[]
+}
 
 export const uid = () => Math.random().toString(36).slice(2, 10)

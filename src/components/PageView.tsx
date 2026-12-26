@@ -4,6 +4,7 @@ import { useEditor, BLANK_SRC } from '@/store'
 import type { Annotation, PageMeta, Point } from '@/types'
 import { uid } from '@/types'
 import { AnnotationSvg, annBounds, moveBy, remapToBox } from './AnnotationSvg'
+import { FormOverlay } from './FormOverlay'
 
 type StrokeAnn = Extract<Annotation, { kind: 'pen' | 'highlight' }>
 
@@ -345,6 +346,7 @@ export function PageView({ meta, index, scale, editingText, setEditingText }: Pr
           onCancel={() => setEditingText(null)}
         />
       )}
+      <FormOverlay meta={meta} pageH={size.h} scale={scale} />
       <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[11px] text-zinc-500">
         {index + 1}
       </div>

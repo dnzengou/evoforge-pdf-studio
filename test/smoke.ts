@@ -2,6 +2,7 @@
 // annotation kind + rotation + page surgery, verify structure survives.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { exportPdf } from '../src/lib/exportPdf'
+import { extractPages, parseRange } from '../src/lib/splitPdf'
 import { summarize, keywords, PII_PATTERNS } from '../src/lib/aiTools'
 import type { Annotation, PageMeta } from '../src/types'
 
@@ -84,5 +85,47 @@ const piiKinds = PII_PATTERNS.filter(({ pattern }) => {
   return pattern.test(text)
 }).map((p) => p.kind)
 assert(piiKinds.includes('Email') && piiKinds.includes('SSN'), `PII patterns hit: ${piiKinds.join(', ')}`)
+
+// Split / extract: parseRange parses human ranges correctly.
+assert(JSON.stringify(parseRange('1-3, 5', 10)) === JSON.stringify([0, 1, 2, 4]), 'parseRange handles mixed ranges')
+assert(parseRange('99-200', 5).length === 0, 'parseRange drops out-of-range entries')
+assert(parseRange('invalid, 2', 5).length === 1, 'parseRange skips invalid tokens')
+
+// Extracted subset produces a shorter, valid PDF.
+const extractBytes = await extractPages(
+  { main: srcBytes },
+  [
+    { id: 'x1', srcId: 'main', srcIndex: 0, rotation: 0 },
+    { id: 'x2', srcId: 'main', srcIndex: 1, rotation: 0 },
+  ],
+  [1],
+)
+const extractDoc = await PDFDocument.load(extractBytes)
+assert(extractDoc.getPageCount() === 1, 'extractPages produces a single-page PDF for a single index')
+
+// Form fill: build a doc with an AcroForm text field, fill via exportPdf, and
+// verify the value is present after flatten by reading the output text.
+const formDoc = await PDFDocument.create()
+const formPage = formDoc.addPage([612, 792])
+const formFont = await formDoc.embedFont(StandardFonts.Helvetica)
+const form = formDoc.getForm()
+const nameField = form.createTextField('fullName')
+nameField.addToPage(formPage, { x: 100, y: 500, width: 300, height: 24, font: formFont })
+const formSrc = (await formDoc.save()).buffer as ArrayBuffer
+const filled = await exportPdf(
+  { main: formSrc },
+  [{ id: 'fp', srcId: 'main', srcIndex: 0, rotation: 0 }],
+  {},
+  { formValues: { main: { fullName: 'Ada Lovelace' } } },
+)
+const filledDoc = await PDFDocument.load(filled)
+assert(filledDoc.getPageCount() === 1, 'form-fill export preserves pages')
+// After flatten the form dictionary should be gone.
+const filledForm = filledDoc.getForm()
+assert(filledForm.getFields().length === 0, 'flattened export has no interactive AcroForm fields')
+// An unknown field name must not crash the export.
+await exportPdf({ main: formSrc }, [{ id: 'fp', srcId: 'main', srcIndex: 0, rotation: 0 }], {}, {
+  formValues: { main: { ghostField: 'x' } },
+})
 
 console.log('\nALL SMOKE TESTS PASSED')

@@ -1,14 +1,33 @@
 {
   "name": "Evoforge PDF Studio",
   "short_name": "Evoforge PDF",
-  "description": "Private, in-browser PDF editor with local AI.",
+  "description": "Annotate, sign, reorder, redact, split and summarize PDFs — 100% in-browser, nothing uploaded.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#0f172a",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0ea5e9",
   "orientation": "any",
+  "categories": ["productivity", "utilities"],
   "icons": [
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": { "application/pdf": [".pdf"] }
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open new PDF",
+      "url": "/?tool=select",
+      "short_name": "Open"
+    }
   ]
 }
